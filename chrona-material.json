@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "source": [
+    "activation-harness.ts",
+    "build-page.js",
+    "build-ui.ts",
+    "bun.lock",
+    "DEVELOPMENT.md",
+    "index.ts",
+    "LICENSE",
+    "module.json",
+    "package.json",
+    "page-ui.tsx",
+    "page.ts",
+    "reminders.bun.test.ts",
+    "reminders.test.ts",
+    "reminders.ts",
+    "rules.ts",
+    "test.ts"
+  ],
+  "artifacts": [
+    {
+      "path": "page-bundle.js",
+      "sha256": "359622cdf8faf7def10165aefb359e7565dcadc3f05aa2ceeee20f01fa41eb6e"
+    }
+  ],
+  "build": {
+    "commands": [
+      "bun build-ui.ts"
+    ],
+    "toolchain": "bun 1.4.2",
+    "target": "bun (shared Web page)"
+  }
+}

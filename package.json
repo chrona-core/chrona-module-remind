@@ -1,0 +1,10 @@
+{
+  "name": "chrona-remind",
+  "private": true,
+  "dependencies": {
+    "zod": "4.4.3"
+  },
+  "devDependencies": {
+    "fast-check": "3.23.2"
+  }
+}
