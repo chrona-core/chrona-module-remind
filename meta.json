@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "title": "Reminders",
+  "titleZh": "提醒",
+  "description": "创建一次性或重复提醒。",
+  "descriptionEn": "Schedule one-time or repeating reminders.",
+  "category": "Productivity",
+  "categoryZh": "效率工具",
+  "icon": "clock"
+}

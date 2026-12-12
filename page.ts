@@ -1,8 +1,9 @@
 import { css, javascript } from "./page-bundle.js";
+import meta from "./meta.json";
 
 export const PAGE = {
-  id: "main", title: "提醒", description: "查看提醒状态和下次触发时间。",
-  localizations: { en: { title: "Reminders", description: "Check reminder status and when reminders are next due." } },
-  layout: "document", icon: "bell",
+  id: "main", title: meta.title, description: meta.descriptionEn, ...('icon' in meta ? { icon: meta.icon } : {}),
+  localizations: { "zh-CN": { title: meta.titleZh, description: meta.description } },
+  layout: "document",
   tools: ["list"], javascript, css,
 };

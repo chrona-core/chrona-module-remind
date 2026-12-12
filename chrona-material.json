@@ -1,13 +1,13 @@
 {
   "schema": 1,
   "source": [
+    "DEVELOPMENT.md",
+    "LICENSE",
     "activation-harness.ts",
-    "build-page.js",
     "build-ui.ts",
     "bun.lock",
-    "DEVELOPMENT.md",
     "index.ts",
-    "LICENSE",
+    "meta.json",
     "module.json",
     "package.json",
     "page-ui.tsx",
@@ -16,7 +16,8 @@
     "reminders.test.ts",
     "reminders.ts",
     "rules.ts",
-    "test.ts"
+    "test.ts",
+    "tsconfig.json"
   ],
   "artifacts": [
     {
