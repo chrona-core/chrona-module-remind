@@ -1,7 +1,9 @@
 import {
-  Alert, Badge, Button, ItemRow, PageHeader, PageShell, SectionPanel, StatusBanner, Time,
-  defineChronaPage, useLocale, useModuleQuery,
+  Alert, Badge, Button, FilterBar, Select, ItemRow, PageHeader, PageShell, SectionPanel, StatusBanner, Time,
+  defineChronaPage, useLocale, useModuleHost, useModuleQuery,
 } from "@chrona/web-ui";
+
+import { useState } from "react";
 
 type Reminder = { key: string; label?: string; text: string; status: string; nextAt?: string };
 const status = {
@@ -15,11 +17,25 @@ export default defineChronaPage(function RemindersPage() {
   const zh = useLocale() === "zh-CN";
   const t = (cn: string, en: string) => zh ? cn : en;
   const query = useModuleQuery<{ reminders: Reminder[] }>("list");
-  const items = query.data?.reminders ?? [];
+  const [filter, setFilter] = useState("all");
+  const [search, setSearch] = useState("");
+  const term = search.trim().toLocaleLowerCase();
+  const items = (query.data?.reminders ?? []).filter(item => (filter === "all" || item.status === filter)
+    && (!term || [item.label, item.text].some(value => value?.toLocaleLowerCase().includes(term))));
 
-  return <PageShell width="standard">
+  const sidebar = useModuleHost().id === "sidebar";
+  return <PageShell width={sidebar ? "full" : "standard"}>
     <PageHeader
-      level={1}
+      level={sidebar ? 2 : 1}
+      sticky={!sidebar}
+      filters={!sidebar && <FilterBar searchLabel={t("搜索提醒", "Search reminders")} searchPlaceholder={t("标题或内容", "Title or text")}
+        searchValue={search} onSearchChange={setSearch}
+        onReset={term || filter !== "all" ? () => { setSearch(""); setFilter("all"); } : undefined}>
+        <Select label={t("状态", "Status")} hideLabel value={filter} onChange={setFilter} options={[
+          { value: "all", label: t("全部状态", "All statuses") },
+          ...Object.entries(status).map(([value, [cn, en]]) => ({ value, label: t(cn, en) })),
+        ]} />
+      </FilterBar>}
       title={t("我的提醒", "My reminders")}
       actions={<Button size="sm" variant="outline" loading={query.isFetching} onClick={() => void query.refetch()}>
         {t("刷新", "Refresh")}
@@ -48,7 +64,7 @@ export default defineChronaPage(function RemindersPage() {
           </li>;
         })}
       </ul> : <div className="ui-bounded-footer">
-        <span>{t("还没有提醒。你可以在对话中告诉 Chrona 提醒的时间和内容。", "No reminders yet. In Chat, tell Chrona what to remind you about and when.")}</span>
+        <span>{term || filter !== "all" ? t("没有匹配的提醒。", "No matching reminders.") : t("还没有提醒。你可以在对话中告诉 Chrona 提醒的时间和内容。", "No reminders yet. In Chat, tell Chrona what to remind you about and when.")}</span>
       </div>}
     </SectionPanel>}
   </PageShell>;

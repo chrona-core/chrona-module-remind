@@ -22,7 +22,7 @@
   "artifacts": [
     {
       "path": "page-bundle.js",
-      "sha256": "359622cdf8faf7def10165aefb359e7565dcadc3f05aa2ceeee20f01fa41eb6e"
+      "sha256": "41398bdf3445d0863f00805023dce030eaa918d0cca6dbeee0a89af746c3d2b5"
     }
   ],
   "build": {

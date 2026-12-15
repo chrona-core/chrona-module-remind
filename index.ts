@@ -3,7 +3,12 @@ import { PAGE } from "./page";
 import { Reminders } from "./reminders";
 
 const reminders = new Reminders(chrona.paths.data, args => chrona.call({ moduleId: chrona.dependencies["notify"]!, tool: "send" }, args));
-on("activated", async () => { await chrona.call({ moduleId: chrona.dependencies["web"]!, tool: "page-set" }, PAGE); return {}; });
+on("activated", async () => {
+  const target = { moduleId: chrona.dependencies["web"]!, tool: "page-set" };
+  await chrona.call(target, PAGE);
+  await chrona.call(target, { ...PAGE, id: "sidebar", surface: "inline", match: { slot: "workspace.sidebar" } });
+  return {};
+});
 on("tool", async event => {
   if (!event.caller) throw new ModelError("forbidden", "Missing actual caller");
   if (event.id === "create") return { result: reminders.create(event.args, new Date(event.now)) };

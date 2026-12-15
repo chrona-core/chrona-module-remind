@@ -45,6 +45,8 @@
 
 ## 4. UI 与交互预期
 
+[WEB-070] 右栏使用 `list` 读取当前用户的提醒，独立于 Chat 会话。浏览器验证见 `../chrona-module-web/chat-viewport.browser-test.ts`。
+
 ### 4.1 必需状态覆盖
 
 | 状态 | 预期可见表现 | 主要操作 / 下一步 | 验证用例 |
