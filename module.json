@@ -3,7 +3,8 @@
   "description": "提醒：在用户指定的时间（一次、每天、每周或间隔）通知用户一段文字。",
   "entry": "index.ts",
   "keepAlive": true,
-  "activated": true,
+  "register": true,
+  "registrationKeys": { "web.page-set": ["main", "sidebar"] },
   "effects": [],
   "uses": [
     "notify.send",

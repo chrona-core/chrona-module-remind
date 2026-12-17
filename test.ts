@@ -18,7 +18,7 @@ async function tool(id: string, args: Record<string, unknown>) {
 try {
   for (let i = 0; i < 100 && !existsSync(join(paths.data, "activation-ready")); i++) await new Promise(resolve => setTimeout(resolve, 20));
   assert.ok(existsSync(join(paths.data, "activation-ready")));
-  const activate = () => module.send({ trigger: { kind: "activated", id: "activated", firedAt: now }, now, params: {} });
+  const activate = () => module.send({ trigger: { kind: "register", id: "register", firedAt: now }, now, params: {} });
   assert.equal((await activate()).error, "Web unavailable");
   assert.deepEqual(await tool("list", {}), { reminders: [] });
   assert.equal((await activate()).error, undefined);

@@ -3,7 +3,7 @@ import { PAGE } from "./page";
 import { Reminders } from "./reminders";
 
 const reminders = new Reminders(chrona.paths.data, args => chrona.call({ moduleId: chrona.dependencies["notify"]!, tool: "send" }, args));
-on("activated", async () => {
+on("register", async () => {
   const target = { moduleId: chrona.dependencies["web"]!, tool: "page-set" };
   await chrona.call(target, PAGE);
   await chrona.call(target, { ...PAGE, id: "sidebar", surface: "inline", match: { slot: "workspace.sidebar" } });
