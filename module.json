@@ -1,4 +1,13 @@
 {
+  "manifestVersion": 1,
+  "version": "0.1.0",
+  "requires": {
+    "kernel.lifecycle": "^1.1.0",
+    "web.pages": "^1.0.0"
+  },
+  "optional": {
+    "notify.delivery": "^1.0.0"
+  },
   "name": "remind",
   "description": "提醒：在用户指定的时间（一次、每天、每周或间隔）通知用户一段文字。",
   "entry": "index.ts",
