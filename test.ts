@@ -1,14 +1,17 @@
 import { strict as assert } from "node:assert";
-import { PAGE } from "./page";
-import { existsSync } from "node:fs";
-import { join } from "node:path";
+import type { PAGE } from "./page";
 import { runOfflineChecks } from "./reminders.test";
 // @ts-expect-error Chrona supplies the test kernel at runtime.
-import { startModule, paths } from "chrona/testing";
+import { startModule } from "chrona/testing";
 
 await runOfflineChecks();
 const pages = new Map<string, typeof PAGE>();
-const module = await startModule("activation-harness.ts", { stubs: { "web.page-set": (args: typeof PAGE) => { pages.set(args.id, args); return { id: args.id }; } } });
+let first = true;
+const module = await startModule("index.ts", { stubs: { "web.page-set": (args: typeof PAGE) => {
+  if (first) { first = false; throw new Error("Web unavailable"); }
+  pages.set(args.id, args);
+  return { id: args.id };
+} } });
 const now = new Date().toISOString();
 const caller = { kind: "owner" };
 async function tool(id: string, args: Record<string, unknown>) {
@@ -16,8 +19,6 @@ async function tool(id: string, args: Record<string, unknown>) {
   assert.equal(reply.error, undefined); return reply.result.result;
 }
 try {
-  for (let i = 0; i < 100 && !existsSync(join(paths.data, "activation-ready")); i++) await new Promise(resolve => setTimeout(resolve, 20));
-  assert.ok(existsSync(join(paths.data, "activation-ready")));
   const activate = () => module.send({ trigger: { kind: "register", id: "register", firedAt: now }, now, params: {} });
   assert.equal((await activate()).error, "Web unavailable");
   assert.deepEqual(await tool("list", {}), { reminders: [] });

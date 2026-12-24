@@ -1,8 +1,9 @@
 import { on, onDisconnect, chrona, ModelError } from "chrona";
+import { storage } from "chrona/storage";
 import { PAGE } from "./page";
 import { Reminders } from "./reminders";
 
-const reminders = new Reminders(chrona.paths.data, args => chrona.call({ moduleId: chrona.dependencies["notify"]!, tool: "send" }, args));
+const reminders = new Reminders(storage.resource("reminders", "sqlite")(), args => chrona.call({ moduleId: chrona.dependencies["notify"]!, tool: "send" }, args));
 on("register", async () => {
   const target = { moduleId: chrona.dependencies["web"]!, tool: "page-set" };
   await chrona.call(target, PAGE);

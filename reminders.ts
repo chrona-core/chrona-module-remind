@@ -1,7 +1,5 @@
-import { Database } from "bun:sqlite";
+import type { Database } from "bun:sqlite";
 import { createHash } from "node:crypto";
-import { chmodSync, mkdirSync } from "node:fs";
-import { join } from "node:path";
 import { z } from "zod";
 import { nextOccurrence, scheduleRuleSchema } from "./rules";
 
@@ -15,13 +13,8 @@ type Send = (args: { key: string; level: "now"; title: string; body: string }) =
 
 /** App-private timers and delivery journal. An uncertain external delivery is never replayed. */
 export class Reminders {
-  private readonly db: Database;
   private tail: Promise<unknown> = Promise.resolve();
-  constructor(directory: string, private readonly send: Send) {
-    mkdirSync(directory, { recursive: true, mode: 0o700 });
-    const path = join(directory, "reminders.sqlite");
-    this.db = new Database(path, { create: true, strict: true });
-    chmodSync(path, 0o600);
+  constructor(private readonly db: Database, private readonly send: Send) {
     this.db.exec(`PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL;
       CREATE TABLE IF NOT EXISTS reminders (key TEXT PRIMARY KEY, label TEXT NOT NULL, text TEXT NOT NULL, rule TEXT NOT NULL, timezone TEXT NOT NULL, untilAt TEXT, nextAt TEXT, status TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS deliveries (key TEXT PRIMARY KEY, reminderKey TEXT NOT NULL, firedAt TEXT NOT NULL, status TEXT NOT NULL, notificationId TEXT);`);

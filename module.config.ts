@@ -1,4 +1,4 @@
-{
+export const moduleConfig = {
   "manifestVersion": 1,
   "version": "0.1.0",
   "requires": {
@@ -13,7 +13,12 @@
   "entry": "index.ts",
   "keepAlive": true,
   "register": true,
-  "registrationKeys": { "web.page-set": ["main", "sidebar"] },
+  "registrationKeys": {
+    "web.page-set": [
+      "main",
+      "sidebar"
+    ]
+  },
   "effects": [],
   "uses": [
     "notify.send",
@@ -288,5 +293,15 @@
   "tests": [
     "test.ts"
   ],
-  "admin": false
-}
+  "admin": false,
+  "metadata": {
+    "schema": 1,
+    "title": "Reminders",
+    "titleZh": "提醒",
+    "description": "创建一次性或重复提醒。",
+    "descriptionEn": "Schedule one-time or repeating reminders.",
+    "category": "Productivity",
+    "categoryZh": "效率工具",
+    "icon": "clock"
+  }
+};

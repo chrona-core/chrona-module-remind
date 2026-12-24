@@ -4,4 +4,9 @@
 
 保留退役应用源码及测试不表示恢复运行、安装或发布；恢复需要具体授权。
 
-本轮仅迁移/编辑源码并做文件、导入、JSON 与 diff 静态检查；没有构建、编译、测试、lint、typecheck、安装、模型/服务调用、提交或推送。`vendor/`、既有运行/浏览器制品、`bun.lock`、`chrona-material.json`、材料 hash/pin 未因本轮源码修改而重算，旧制品不能证明这些修改已生效。后续发行须在授权构建后生成真实制品、锁与材料记录。
+按声明准备依赖后断网构建。在独立运行包中执行 `test.ts`，覆盖投递回执、重复登记和 Web 暂时不可用时的重试。
+
+```sh
+chrona package prepare . --cache ../build-cache
+chrona package build . ../release/remind --cache ../build-cache --web-sdk ../web/sdk/build-page.js
+```
