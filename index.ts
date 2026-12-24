@@ -17,5 +17,5 @@ on("tool", async event => {
   if (event.id === "cancel") return { result: reminders.cancel(event.args) };
   throw new ModelError("invalid", `Unknown tool ${event.id}`);
 });
-const timer = setInterval(() => { void reminders.tick(new Date()).catch(() => {}); }, 1000);
+const timer = setInterval(() => { void reminders.tick(new Date()); }, 1000);
 onDisconnect(async () => { clearInterval(timer); await reminders.close(); });

@@ -3,17 +3,19 @@ import { createHash } from "node:crypto";
 import { z } from "zod";
 import { nextOccurrence, scheduleRuleSchema } from "./rules";
 
+const parseRule = (value: string) => scheduleRuleSchema.parse(JSON.parse(value));
+const receiptSchema = z.object({ id: z.string().min(1).max(200), status: z.string().min(1).max(100), duplicate: z.boolean() }).strict();
 const inputSchema = z.object({
-  rule: z.union([scheduleRuleSchema, z.string().max(1000).transform(value => scheduleRuleSchema.parse(JSON.parse(value)))]),
+  rule: z.union([scheduleRuleSchema, z.string().max(1000).transform(parseRule)]),
   text: z.string().trim().min(1).max(10000), label: z.string().trim().min(1).max(200),
   until: z.string().datetime({ offset: true }).optional(), timezone: z.string().min(1).max(100).optional(),
 }).strict();
-const rowSchema = z.object({ key: z.string(), label: z.string(), text: z.string(), rule: z.string().transform(value => scheduleRuleSchema.parse(JSON.parse(value))), timezone: z.string(), untilAt: z.string().nullable(), nextAt: z.string().nullable(), status: z.enum(["active", "cancelled", "finished", "unknown"]) });
+const rowSchema = z.object({ key: z.string(), label: z.string(), text: z.string(), rule: z.string().transform(parseRule), timezone: z.string(), untilAt: z.string().nullable(), nextAt: z.string().nullable(), status: z.enum(["active", "cancelled", "finished", "unknown"]) });
 type Send = (args: { key: string; level: "now"; title: string; body: string }) => Promise<unknown>;
 
 /** App-private timers and delivery journal. An uncertain external delivery is never replayed. */
 export class Reminders {
-  private tail: Promise<unknown> = Promise.resolve();
+  private tail: Promise<void> = Promise.resolve();
   constructor(private readonly db: Database, private readonly send: Send) {
     this.db.exec(`PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL;
       CREATE TABLE IF NOT EXISTS reminders (key TEXT PRIMARY KEY, label TEXT NOT NULL, text TEXT NOT NULL, rule TEXT NOT NULL, timezone TEXT NOT NULL, untilAt TEXT, nextAt TEXT, status TEXT NOT NULL);
@@ -50,12 +52,16 @@ export class Reminders {
     const next = nextOccurrence(row.rule, now, row.timezone);
     return next && (!row.untilAt || next.getTime() <= Date.parse(row.untilAt)) ? next.toISOString() : null;
   }
+  private advance(row: z.infer<typeof rowSchema>, nextAt: string | null) {
+    // Cancellation while awaiting delivery takes precedence over this occurrence.
+    this.db.query("UPDATE reminders SET status = ?, nextAt = ? WHERE key = ? AND status = 'unknown' AND nextAt = ?")
+      .run(nextAt ? "active" : "finished", nextAt, row.key, row.nextAt);
+  }
   private recoverRecurring(now: Date) {
     const rows = this.db.query("SELECT * FROM reminders WHERE status = 'unknown' AND nextAt <= ? AND json_extract(rule, '$.kind') != 'at' ORDER BY nextAt, key LIMIT 100").all(now.toISOString());
     for (const raw of rows) {
-      const row = rowSchema.parse(raw), nextAt = this.nextAfter(row, now);
-      this.db.query("UPDATE reminders SET status = ?, nextAt = ? WHERE key = ? AND status = 'unknown' AND nextAt = ?")
-        .run(nextAt ? "active" : "finished", nextAt, row.key, row.nextAt);
+      const row = rowSchema.parse(raw);
+      this.advance(row, this.nextAfter(row, now));
     }
   }
   tick(now: Date) {
@@ -74,7 +80,7 @@ export class Reminders {
         if (!claimed) continue;
         if (row.untilAt && Date.parse(row.untilAt) < now.getTime()) {
           this.db.transaction(() => {
-            this.db.query("UPDATE reminders SET status = 'finished', nextAt = NULL WHERE key = ? AND status = 'unknown' AND nextAt = ?").run(row.key, firedAt);
+            this.advance(row, null);
             this.db.query("UPDATE deliveries SET status = 'expired' WHERE key = ?").run(key);
           })();
           continue;
@@ -82,13 +88,12 @@ export class Reminders {
         failureReason = "notification_call_failed";
         const reply = await this.send({ key, level: "now", title: row.label, body: row.text });
         failureReason = "notification_receipt_invalid";
-        const receipt = z.object({ id: z.string().min(1).max(200), status: z.string().min(1).max(100), duplicate: z.boolean() }).strict().parse(reply);
+        const receipt = receiptSchema.parse(reply);
         failureReason = "notification_receipt_write_failed";
         const nextAt = this.nextAfter(row, now);
         this.db.transaction(() => {
           this.db.query("UPDATE deliveries SET status = ?, notificationId = ? WHERE key = ?").run(receipt.status, receipt.id, key);
-          // Cancellation during delivery remains authoritative.
-          this.db.query("UPDATE reminders SET status = ?, nextAt = ? WHERE key = ? AND status = 'unknown' AND nextAt = ?").run(nextAt ? "active" : "finished", nextAt, row.key, firedAt);
+          this.advance(row, nextAt);
         })();
         failureReason = "tick_failed";
       }
