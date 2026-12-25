@@ -19,7 +19,7 @@ export class Reminders {
   constructor(private readonly db: Database, private readonly send: Send) {
     this.db.exec(`PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL;
       CREATE TABLE IF NOT EXISTS reminders (key TEXT PRIMARY KEY, label TEXT NOT NULL, text TEXT NOT NULL, rule TEXT NOT NULL, timezone TEXT NOT NULL, untilAt TEXT, nextAt TEXT, status TEXT NOT NULL);
-      CREATE TABLE IF NOT EXISTS deliveries (key TEXT PRIMARY KEY, reminderKey TEXT NOT NULL, firedAt TEXT NOT NULL, status TEXT NOT NULL, notificationId TEXT);`);
+      DROP TABLE IF EXISTS deliveries;`);
   }
   create(raw: unknown, now: Date) {
     const input = inputSchema.parse(raw), timezone = input.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -74,25 +74,21 @@ export class Reminders {
         // Claim before awaiting any routed effect, so cancel/restart cannot duplicate it.
         const claimed = this.db.transaction(() => {
           const result = this.db.query("UPDATE reminders SET status = 'unknown' WHERE key = ? AND status = 'active' AND nextAt = ?").run(row.key, firedAt);
-          if (result.changes) this.db.query("INSERT INTO deliveries VALUES (?, ?, ?, 'unknown', NULL)").run(key, row.key, firedAt);
           return result.changes > 0;
         })();
         if (!claimed) continue;
         if (row.untilAt && Date.parse(row.untilAt) < now.getTime()) {
           this.db.transaction(() => {
             this.advance(row, null);
-            this.db.query("UPDATE deliveries SET status = 'expired' WHERE key = ?").run(key);
           })();
           continue;
         }
         failureReason = "notification_call_failed";
         const reply = await this.send({ key, level: "now", title: row.label, body: row.text });
         failureReason = "notification_receipt_invalid";
-        const receipt = receiptSchema.parse(reply);
-        failureReason = "notification_receipt_write_failed";
+        receiptSchema.parse(reply);
         const nextAt = this.nextAfter(row, now);
         this.db.transaction(() => {
-          this.db.query("UPDATE deliveries SET status = ?, notificationId = ? WHERE key = ?").run(receipt.status, receipt.id, key);
           this.advance(row, nextAt);
         })();
         failureReason = "tick_failed";
