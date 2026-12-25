@@ -1,13 +1,13 @@
 import { strict as assert } from "node:assert";
-import type { PAGE } from "./page";
+type Page = { id: string; title: string; tools: string[] };
 import { runOfflineChecks } from "./reminders.test";
 // @ts-expect-error Chrona supplies the test kernel at runtime.
 import { startModule } from "chrona/testing";
 
 await runOfflineChecks();
-const pages = new Map<string, typeof PAGE>();
+const pages = new Map<string, Page>();
 let first = true;
-const module = await startModule("index.ts", { stubs: { "web.page-set": (args: typeof PAGE) => {
+const module = await startModule("index.ts", { stubs: { "web.page-set": (args: Page) => {
   if (first) { first = false; throw new Error("Web unavailable"); }
   pages.set(args.id, args);
   return { id: args.id };

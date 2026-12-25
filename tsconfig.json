@@ -31,7 +31,7 @@
     "build-ui.ts",
     "index.ts",
     "page-ui.tsx",
-    "page.ts",
+    "module.config.ts",
     "reminders.ts",
     "rules.ts"
   ],
