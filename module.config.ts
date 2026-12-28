@@ -19,7 +19,7 @@ export default defineModule({
 
   dependencies: {
     "web.pages": { version: "^1.0.0" },
-    "notify.delivery": { version: "^1.0.0", optional: true, feature: "提醒通知投递", uses: ["notify.send"] },
+    "notify.delivery": { version: "^1.0.0", optional: true, feature: "提醒通知投递", uses: ["notify.send", "notify.receipt-status"] },
   },
 
   runtime: { keepAlive: true },
@@ -28,7 +28,7 @@ export default defineModule({
 
   tools: {
     create: {
-      description: "Create a one-time or recurring reminder. Repeating the same rule, text, label, cutoff and timezone returns the same reminder key.",
+      description: "Create a one-time or recurring reminder. Matching requests reuse the reminder unless cancelled. A fresh request after cancellation creates a new key; replaying the original routed call does not.",
       idempotent: true,
       input: z.strictObject({
         rule: z.union([
@@ -47,7 +47,7 @@ export default defineModule({
           }),
           z.strictObject({
             kind: z.enum(["every"]),
-            minutes: z.int().min(5).max(10080).describe("Elapsed minutes between reminders."),
+            minutes: z.int().positive().describe("Elapsed minutes between reminders."),
           }),
         ]).describe("Schedule rule. Use one of the structured objects."),
         text: z.string().describe("What the user is reminded of."),
@@ -58,11 +58,11 @@ export default defineModule({
       output: z.strictObject({ key: z.string(), nextAt: z.string().nullable(), status: z.string().nullable() }),
     },
     list: {
-      description: "List reminders; upcoming defaults to 20 active reminders. For more results pass nextOffset as offset.",
+      description: "List non-cancelled reminders, or only scheduled ones with upcoming. Non-sent occurrences include their notification ID when known. With limit, pass nextOffset as offset.",
       idempotent: true,
       input: z.strictObject({
         upcoming: z.boolean().optional(),
-        limit: z.int().min(1).max(100).optional(),
+        limit: z.int().positive().optional(),
         offset: z.int().min(0).optional(),
       }),
       output: z.strictObject({
@@ -74,6 +74,7 @@ export default defineModule({
             rule: z.looseObject({}),
             status: z.string(),
             nextAt: z.string().nullable(),
+            deliveries: z.array(z.strictObject({ at: z.string(), id: z.string().nullable(), status: z.string(), reason: z.string().nullable() })).optional(),
           })),
       }),
     },
@@ -94,7 +95,6 @@ export default defineModule({
     icon: metadata.icon,
     layout: "document",
     tools: ["list"],
-    registrations: { main: {}, sidebar: { surface: "inline", match: { slot: "workspace.sidebar" } } },
   },
 
   build: { tests: ["test.ts"] },

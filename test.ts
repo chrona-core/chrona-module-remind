@@ -24,8 +24,8 @@ try {
   assert.deepEqual(await tool("list", {}), { reminders: [] });
   assert.equal((await activate()).error, undefined);
   assert.equal((await activate()).error, undefined);
-  assert.equal(pages.size, 2);
-  assert.deepEqual(pages.get("sidebar")?.tools, ["list"]);
+  assert.deepEqual([...pages.keys()], ["main"], "[REMIND-009] re-registration only publishes the standalone page");
+  assert.deepEqual(pages.get("main")?.tools, ["list"]);
   assert.equal(pages.get("main")?.title, "Reminders");
   const args = { rule: { kind: "every", minutes: 5 }, text: "喝水", label: "喝水", timezone: "UTC" };
   const created = await tool("create", args);

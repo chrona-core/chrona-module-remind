@@ -4,7 +4,7 @@ export const scheduleRuleSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("at"), at: z.string().datetime({ offset: true }) }).strict(),
   z.object({ kind: z.literal("daily"), time }).strict(),
   z.object({ kind: z.literal("weekly"), days: z.array(z.number().int().min(0).max(6)).min(1).max(7), time }).strict(),
-  z.object({ kind: z.literal("every"), minutes: z.number().int().min(5).max(10080) }).strict(),
+  z.object({ kind: z.literal("every"), minutes: z.int().positive() }).strict(),
 ]);
 export type ScheduleRule = z.infer<typeof scheduleRuleSchema>;
 

@@ -10,13 +10,13 @@ const unexpectedDelivery = async () => { throw new Error("Unexpected notificatio
 
 test("Remind owns recurrence, durable delivery and unknown-stop recovery without kernel schedules", runOfflineChecks);
 
-test("create trims text and label, returns the same reminder, and allows nextAt equal to until", async () => {
+test("[REMIND-001] create preserves text and label, returns the same reminder, and allows nextAt equal to until", async () => {
   await withReminderStore(unexpectedDelivery, ({ store }) => {
     const input = reminderInput(at, { label: "  Break ", text: " Stand up  ", until: at.at });
     const created = store.create(input, now);
     expect(created).toEqual({ key: expect.any(String), status: "active", nextAt: at.at });
-    expect(store.create({ ...input, label: "Break", text: "Stand up" }, new Date(at.at))).toEqual(created);
-    expect(store.list()).toEqual({ reminders: [{ ...created, label: "Break", text: "Stand up", rule: at }] });
+    expect(store.create(input, new Date(at.at))).toEqual(created);
+    expect(store.list()).toEqual({ reminders: [{ ...created, label: input.label, text: input.text, rule: at }] });
   });
 });
 
@@ -26,12 +26,10 @@ test("create rejects malformed inputs and inactive time ranges before saving a r
     const invalidFields = [
       [{ rule: "{" }, ZodError],
       [{ rule: JSON.stringify(at) }, ZodError],
-      [{ rule: { kind: "every", minutes: 4 } }, ZodError],
+      [{ rule: { kind: "every", minutes: 0 } }, ZodError],
       [{ rule: " ".repeat(1001) }, ZodError],
       [{ label: " " }, ZodError],
-      [{ label: "x".repeat(201) }, ZodError],
       [{ text: " " }, ZodError],
-      [{ text: "x".repeat(10001) }, ZodError],
       [{ timezone: "" }, ZodError],
       [{ timezone: "missing-zone" }, RangeError],
       [{ until: "2026-11-10" }, ZodError],
@@ -57,7 +55,8 @@ test("list paginates by next time and key, including ties across a page boundary
       .sort((a, b) => a.nextAt!.localeCompare(b.nextAt!) || a.key.localeCompare(b.key))
       .map(row => row.key);
 
-    const first = store.list(true);
+    expect(store.list(true).reminders.map(row => row.key)).toEqual(expectedKeys);
+    const first = store.list(true, 20);
     expect(first.reminders.map(row => row.key)).toEqual(expectedKeys.slice(0, 20));
     expect(first.nextOffset).toBe(20);
     const last = store.list(true, undefined, first.nextOffset);
@@ -69,25 +68,21 @@ test("list paginates by next time and key, including ties across a page boundary
   });
 });
 
-test("[REMIND-008] a failed delivery releases the queue and later ticks finish the tail in bounded batches", async () => {
+test("[REMIND-008] an unknown delivery does not block the tail in the same tick", async () => {
   const attempts: string[] = [];
   const due = new Date(at.at);
   await withReminderStore(async ({ key, title }) => {
     attempts.push(title);
     if (title === "Failed head") throw new Error("fixture delivery outcome is unknown");
-    return { id: key, status: "queued", duplicate: false };
+    return { id: key, status: "sent", duplicate: false };
   }, async ({ store }) => {
     const head = store.create(reminderInput({ kind: "at", at: "2026-11-10T00:04:59.000Z" }, { label: "Failed head" }), now);
     const rows = Array.from({ length: 102 }, (_, index) => store.create(reminderInput(at, { label: `Tail ${index}` }), now));
     const log = spyOn(console, "error").mockImplementation(() => {});
     try {
-      await expect(store.tick(due)).rejects.toThrow("fixture delivery outcome is unknown");
-      expect(log.mock.calls).toEqual([[JSON.stringify({ component: "remind", event: "delivery_failed", reason: "notification_call_failed" })]]);
+      await store.tick(due);
+      expect(log.mock.calls).toEqual([[JSON.stringify({ component: "remind", event: "delivery_failed", key: `${head.key}:2026-11-10T00:04:59.000Z`, reason: "notification_call_failed" })]]);
     } finally { log.mockRestore(); }
-    expect(attempts).toEqual(["Failed head"]);
-    await store.tick(due);
-    expect(attempts).toHaveLength(101);
-    await store.tick(due);
     expect(attempts).toHaveLength(103);
     expect(new Set(attempts).size).toBe(103);
     await store.tick(due);
@@ -103,9 +98,9 @@ test("[REMIND-008] a failed delivery releases the queue and later ticks finish t
 test("list and cancel reject invalid arguments without changing a reminder", async () => {
   await withReminderStore(unexpectedDelivery, ({ store }) => {
     const created = store.create(reminderInput(at), now);
-    for (const limit of [0, 101, 1.5]) expect(() => store.list(false, limit)).toThrow(ZodError);
+    for (const limit of [0, -1, 1.5]) expect(() => store.list(false, limit)).toThrow(ZodError);
     for (const offset of [-1, 0.5]) expect(() => store.list(true, 1, offset)).toThrow(ZodError);
-    for (const args of [{}, { key: "" }, { key: "x".repeat(101) }, { key: created.key, unexpected: true }]) {
+    for (const args of [{}, { key: "" }, { key: created.key, unexpected: true }]) {
       expect(() => store.cancel(args)).toThrow(ZodError);
     }
     expect(store.cancel({ key: "missing" })).toEqual({ cancelled: false });

@@ -1,6 +1,6 @@
 import {
   Alert, Badge, Button, FilterBar, Select, ItemRow, PageHeader, PageShell, SectionPanel, StatusBanner, Time,
-  defineChronaPage, useLocale, useModuleHost, useModuleQuery,
+  defineChronaPage, useLocale, useModuleQuery,
 } from "@chrona/web-ui";
 
 import { useState } from "react";
@@ -23,12 +23,11 @@ export default defineChronaPage(function RemindersPage() {
   const items = (query.data?.reminders ?? []).filter(item => (filter === "all" || item.status === filter)
     && (!term || [item.label, item.text].some(value => value?.toLocaleLowerCase().includes(term))));
 
-  const sidebar = useModuleHost().id === "sidebar";
-  return <PageShell width={sidebar ? "full" : "standard"}>
+  return <PageShell width="standard">
     <PageHeader
-      level={sidebar ? 2 : 1}
-      sticky={!sidebar}
-      filters={!sidebar && <FilterBar searchLabel={t("搜索提醒", "Search reminders")} searchPlaceholder={t("标题或内容", "Title or text")}
+      level={1}
+      sticky
+      filters={<FilterBar searchLabel={t("搜索提醒", "Search reminders")} searchPlaceholder={t("标题或内容", "Title or text")}
         searchValue={search} onSearchChange={setSearch}
         onReset={term || filter !== "all" ? () => { setSearch(""); setFilter("all"); } : undefined}>
         <Select label={t("状态", "Status")} hideLabel value={filter} onChange={setFilter} options={[

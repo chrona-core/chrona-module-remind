@@ -48,8 +48,9 @@ test("nextOccurrence rejects an invalid clock or timezone", () => {
   expect(() => nextOccurrence(rule, new Date("2026-11-10T00:00:00Z"), "missing-zone")).toThrow(RangeError);
 });
 
-test("generated intervals outside the supported range are rejected", () => {
-  const minutes = fc.oneof(fc.integer({ max: 4 }), fc.integer({ min: 10081 }));
+test("[REMIND-002] intervals require positive whole minutes, without an inferred range", () => {
+  for (const minutes of [1, 4, 10081]) expect(scheduleRuleSchema.parse({ kind: "every", minutes })).toEqual({ kind: "every", minutes });
+  const minutes = fc.integer({ max: 0 });
   fc.assert(fc.property(minutes, value => {
     expect(scheduleRuleSchema.safeParse({ kind: "every", minutes: value }).success).toBe(false);
   }));
