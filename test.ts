@@ -29,7 +29,13 @@ try {
   assert.equal(pages.get("main")?.title, "Reminders");
   const args = { rule: { kind: "every", minutes: 5 }, text: "喝水", label: "喝水", timezone: "UTC" };
   const created = await tool("create", args);
-  assert.deepEqual(await tool("create", { ...args, rule: JSON.stringify(args.rule) }), created);
+  assert.deepEqual(await tool("create", args), created);
+  const invalid = await module.send({ trigger: { kind: "tool", id: "create", firedAt: now,
+    args: { ...args, rule: JSON.stringify(args.rule) }, caller }, now, params: {} });
+  const [issue] = JSON.parse(invalid.error);
+  assert.equal(issue.code, "invalid_type");
+  assert.equal(issue.expected, "object");
+  assert.deepEqual(issue.path, ["rule"]);
   assert.equal((await tool("list", {})).reminders.length, 1);
   assert.deepEqual(await tool("cancel", { key: created.key }), { cancelled: true });
   assert.equal(module.calls.some((call: { params: { target: string } }) => targetName(call.params.target).startsWith("schedules.")), false);

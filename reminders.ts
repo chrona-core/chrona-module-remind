@@ -6,7 +6,7 @@ import { nextOccurrence, scheduleRuleSchema } from "./rules";
 const parseRule = (value: string) => scheduleRuleSchema.parse(JSON.parse(value));
 const receiptSchema = z.object({ id: z.string().min(1).max(200), status: z.string().min(1).max(100), duplicate: z.boolean() }).strict();
 const inputSchema = z.object({
-  rule: z.union([scheduleRuleSchema, z.string().max(1000).transform(parseRule)]),
+  rule: scheduleRuleSchema,
   text: z.string().trim().min(1).max(10000), label: z.string().trim().min(1).max(200),
   until: z.string().datetime({ offset: true }).optional(), timezone: z.string().min(1).max(100).optional(),
 }).strict();

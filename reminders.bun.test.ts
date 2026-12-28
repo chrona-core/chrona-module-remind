@@ -24,8 +24,9 @@ test("create rejects malformed inputs and inactive time ranges before saving a r
   await withReminderStore(unexpectedDelivery, ({ store }) => {
     const input = reminderInput(at);
     const invalidFields = [
-      [{ rule: "{" }, SyntaxError],
-      [{ rule: JSON.stringify({ kind: "every", minutes: 4 }) }, ZodError],
+      [{ rule: "{" }, ZodError],
+      [{ rule: JSON.stringify(at) }, ZodError],
+      [{ rule: { kind: "every", minutes: 4 } }, ZodError],
       [{ rule: " ".repeat(1001) }, ZodError],
       [{ label: " " }, ZodError],
       [{ label: "x".repeat(201) }, ZodError],

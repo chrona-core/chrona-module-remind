@@ -49,7 +49,6 @@ export default defineModule({
             kind: z.enum(["every"]),
             minutes: z.int().min(5).max(10080).describe("Elapsed minutes between reminders."),
           }),
-          z.string().describe("Legacy JSON serialization of a schedule rule."),
         ]).describe("Schedule rule. Use one of the structured objects."),
         text: z.string().describe("What the user is reminded of."),
         label: z.string().describe("Short title in the user's language."),

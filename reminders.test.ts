@@ -11,7 +11,7 @@ function openDatabase(directory: string) {
 }
 
 export function reminderInput(rule: ScheduleRule, fields: { label?: string; text?: string; timezone?: string; until?: string } = {}) {
-  return { rule: JSON.stringify(rule), label: "Water", text: "Drink water", timezone: "UTC", ...fields };
+  return { rule, label: "Water", text: "Drink water", timezone: "UTC", ...fields };
 }
 
 export async function withReminderStore(
@@ -51,7 +51,7 @@ export async function runOfflineChecks() {
   const send = async (args: { key: string }) => { deliveries.push(args); if (fail) throw new Error("lost response"); return malformed ? undefined : { id: args.key, status: "queued", duplicate: false }; };
   let store = new Reminders(openDatabase(directory), send);
   const now = new Date("2026-11-10T00:00:00Z"), due = new Date("2026-11-10T00:05:00Z");
-  const input = { rule: JSON.stringify({ kind: "at", at: due.toISOString() }), text: "喝水", label: "喝水", timezone: "UTC" };
+  const input = { rule: { kind: "at", at: due.toISOString() }, text: "喝水", label: "喝水", timezone: "UTC" };
   try {
     const created = store.create(input, now);
     assert.deepEqual(store.create(input, now), created);
@@ -62,7 +62,7 @@ export async function runOfflineChecks() {
     await store.close();
     store = new Reminders(openDatabase(directory), send);
     await store.tick(due); assert.equal(deliveries.length, 1);
-    const repeat = store.create({ ...input, rule: JSON.stringify({ kind: "every", minutes: 5 }), label: "休息" }, now);
+    const repeat = store.create({ ...input, rule: { kind: "every", minutes: 5 }, label: "休息" }, now);
     fail = true;
     await assert.rejects(store.tick(due), /lost response/);
     await store.close();
@@ -79,7 +79,7 @@ export async function runOfflineChecks() {
     store.cancel({ key: cancelled.key }); await store.tick(due); assert.equal(deliveries.length, 3);
     for (const bad of [{ ...input, rule: "{}" }, { ...input, timezone: "missing-zone" }, { ...input, until: now.toISOString() }, { ...input, text: "" }]) assert.throws(() => store.create(bad, now));
     assert.throws(() => store.create({ ...input, label: "已经过去" }, due));
-    const periodic = store.create({ ...input, rule: JSON.stringify({ kind: "every", minutes: 5 }), label: "正常周期" }, now);
+    const periodic = store.create({ ...input, rule: { kind: "every", minutes: 5 }, label: "正常周期" }, now);
     await store.tick(due); await store.tick(due);
     assert.equal(store.list().reminders.find(row => row.key === periodic.key)?.nextAt, "2026-11-10T00:10:00.000Z");
     store.cancel({ key: periodic.key });
@@ -96,7 +96,7 @@ export async function runOfflineChecks() {
   const released = new Promise<void>(resolve => { release = resolve; });
   const concurrent = new Reminders(openDatabase(concurrentDir), async () => { started(); await released; return { id: "notify-1", status: "queued", duplicate: false }; });
   try {
-    const timer = concurrent.create({ ...input, rule: JSON.stringify({ kind: "every", minutes: 5 }) }, now);
+    const timer = concurrent.create({ ...input, rule: { kind: "every", minutes: 5 } }, now);
     const tick = concurrent.tick(due);
     await sending; concurrent.cancel({ key: timer.key }); release(); await tick;
     assert.deepEqual(concurrent.list(), { reminders: [] });
